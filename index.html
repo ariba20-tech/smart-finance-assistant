@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Personal Finance Assistant</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .upload-section {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px dashed rgba(255, 255, 255, 0.5);
+            border-radius: 10px;
+            padding: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.8);
+        }
+
+        .demo-section {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .demo-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: transform 0.3s ease;
+        }
+
+        .demo-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-value {
+            font-size: 2.2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .charts-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+            text-align: center;
+        }
+
+        .insights-section {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .insights-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .insight-item {
+            background: rgba(255, 255, 255, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .predictions-section {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .transaction-input {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+        }
+
+        .input-field {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .add-btn {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Smart Personal Finance Assistant</h1>
+            <p>AI-powered spending analysis and financial insights</p>
+        </div>
+
+        <div class="upload-section">
+            <h3>Upload Your Transaction Data</h3>
+            <p style="margin: 15px 0;">Upload a CSV file with columns: Date, Description, Amount, Category (optional)</p>
+            <label for="csvFile" class="upload-btn">
+                <div>
+                    <div style="font-size: 3em; margin-bottom: 10px;">📊</div>
+                    <div>Click to upload CSV file</div>
+                    <div style="font-size: 0.9em; margin-top: 10px; opacity: 0.8;">Or drag and drop here</div>
+                </div>
+            </label>
+            <input type="file" id="csvFile" class="file-input" accept=".csv" />
+        </div>
+
+        <div class="demo-section">
+            <p>Don't have data ready? Try with sample data:</p>
+            <button class="demo-btn" onclick="loadSampleData()">Load Sample Data</button>
+        </div>
+
+        <div class="transaction-input hidden" id="manualInput">
+            <h3 style="grid-column: 1/-1; margin-bottom: 15px;">Add Transaction Manually:</h3>
+            <input type="date" id="transactionDate" class="input-field" />
+            <input type="text" id="transactionDesc" placeholder="Description" class="input-field" />
+            <input type="number" id="transactionAmount" placeholder="Amount" class="input-field" />
+            <select id="transactionCategory" class="input-field">
+                <option value="">Auto-categorize</option>
+                <option value="Food">Food</option>
+                <option value="Transport">Transport</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Bills">Bills</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="Other">Other</option>
+            </select>
+            <button class="add-btn" onclick="addTransaction()">Add Transaction</button>
+        </div>
+
+        <div class="stats-grid hidden" id="statsSection">
+            <div class="stat-card">
+                <div class="stat-value" id="totalSpent">₹0</div>
+                <div class="stat-label">Total Spent</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="avgDaily">₹0</div>
+                <div class="stat-label">Avg Daily Spending</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="topCategory">-</div>
+                <div class="stat-label">Top Category</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="transactionCount">0</div>
+                <div class="stat-label">Total Transactions</div>
+            </div>
+        </div>
+
+        <div class="charts-section hidden" id="chartsSection">
+            <div class="chart-container">
+                <div class="chart-title">Category Breakdown</div>
+                <canvas id="categoryChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">Spending Trends</div>
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+
+        <div class="insights-section hidden" id="insightsSection">
+            <div class="insights-title">🧠 AI Insights</div>
+            <div id="insightsList"></div>
+        </div>
+
+        <div class="predictions-section hidden" id="predictionsSection">
+            <div class="insights-title">🔮 Predictions & Recommendations</div>
+            <div id="predictionsList"></div>
+        </div>
+    </div>
+
+    <script>
+        let transactions = [];
+        let categoryChart, trendChart;
+
+        // Sample data for demo
+        function loadSampleData() {
+            transactions = [
+                { date: '2024-01-01', description: 'Grocery Store', amount: -2500, category: 'Food' },
+                { date: '2024-01-02', description: 'Uber Ride', amount: -350, category: 'Transport' },
+                { date: '2024-01-03', description: 'Netflix Subscription', amount: -650, category: 'Entertainment' },
+                { date: '2024-01-04', description: 'Restaurant Dinner', amount: -1200, category: 'Food' },
+                { date: '2024-01-05', description: 'Electricity Bill', amount: -2800, category: 'Bills' },
+                { date: '2024-01-06', description: 'Amazon Shopping', amount: -4500, category: 'Shopping' },
+                { date: '2024-01-07', description: 'Coffee Shop', amount: -180, category: 'Food' },
+                { date: '2024-01-08', description: 'Movie Tickets', amount: -800, category: 'Entertainment' },
+                { date: '2024-01-09', description: 'Grocery Store', amount: -3200, category: 'Food' },
+                { date: '2024-01-10', description: 'Pharmacy', amount: -450, category: 'Healthcare' },
+                { date: '2024-01-11', description: 'Gas Station', amount: -1800, category: 'Transport' },
+                { date: '2024-01-12', description: 'Online Course', amount: -2200, category: 'Education' },
+                { date: '2024-01-13', description: 'Gym Membership', amount: -1500, category: 'Health' },
+                { date: '2024-01-14', description: 'Clothing Store', amount: -3800, category: 'Shopping' },
+                { date: '2024-01-15', description: 'Salary Deposit', amount: 85000, category: 'Income' }
+            ];
+            
+            processData();
+        }
+
+        // File upload handler with fallback CSV parsing
+        document.getElementById('csvFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const csv = event.target.result;
+                    
+                    // Try Papa Parse if available
+                    if (typeof Papa !== 'undefined') {
+                        Papa.parse(csv, {
+                            header: true,
+                            complete: function(results) {
+                                transactions = results.data.filter(row => row.Amount && row.Date).map(row => ({
+                                    date: row.Date,
+                                    description: row.Description || '',
+                                    amount: parseFloat(row.Amount),
+                                    category: row.Category || categorizeTransaction(row.Description || '')
+                                }));
+                                processData();
+                            }
+                        });
+                    } else {
+                        // Fallback manual CSV parsing
+                        const lines = csv.split('\n');
+                        const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
+                        
+                        transactions = [];
+                        for (let i = 1; i < lines.length; i++) {
+                            if (lines[i].trim()) {
+                                const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
+                                const row = {};
+                                headers.forEach((header, index) => {
+                                    row[header] = values[index] || '';
+                                });
+                                
+                                if (row.Amount && row.Date) {
+                                    transactions.push({
+                                        date: row.Date,
+                                        description: row.Description || '',
+                                        amount: parseFloat(row.Amount),
+                                        category: row.Category || categorizeTransaction(row.Description || '')
+                                    });
+                                }
+                            }
+                        }
+                        processData();
+                    }
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        // Simple rule-based categorization
+        function categorizeTransaction(description) {
+            const desc = description.toLowerCase();
+            
+            if (desc.includes('grocery') || desc.includes('restaurant') || desc.includes('food') || 
+                desc.includes('cafe') || desc.includes('coffee') || desc.includes('pizza')) {
+                return 'Food';
+            } else if (desc.includes('uber') || desc.includes('taxi') || desc.includes('gas') || 
+                       desc.includes('fuel') || desc.includes('transport')) {
+                return 'Transport';
+            } else if (desc.includes('netflix') || desc.includes('movie') || desc.includes('entertainment') ||
+                       desc.includes('spotify') || desc.includes('game')) {
+                return 'Entertainment';
+            } else if (desc.includes('amazon') || desc.includes('shopping') || desc.includes('store') ||
+                       desc.includes('mall') || desc.includes('clothing')) {
+                return 'Shopping';
+            } else if (desc.includes('bill') || desc.includes('electricity') || desc.includes('water') ||
+                       desc.includes('internet') || desc.includes('phone')) {
+                return 'Bills';
+            } else if (desc.includes('hospital') || desc.includes('doctor') || desc.includes('pharmacy') ||
+                       desc.includes('medical')) {
+                return 'Healthcare';
+            } else if (desc.includes('salary') || desc.includes('income') || desc.includes('deposit')) {
+                return 'Income';
+            }
+            return 'Other';
+        }
+
+        // Add manual transaction
+        function addTransaction() {
+            const date = document.getElementById('transactionDate').value;
+            const desc = document.getElementById('transactionDesc').value;
+            const amount = parseFloat(document.getElementById('transactionAmount').value);
+            const category = document.getElementById('transactionCategory').value || categorizeTransaction(desc);
+
+            if (date && desc && amount) {
+                transactions.push({ date, description: desc, amount, category });
+                processData();
+                
+                // Clear form
+                document.getElementById('transactionDate').value = '';
+                document.getElementById('transactionDesc').value = '';
+                document.getElementById('transactionAmount').value = '';
+                document.getElementById('transactionCategory').value = '';
+            }
+        }
+
+        // Main data processing function
+        function processData() {
+            if (transactions.length === 0) return;
+
+            // Show sections
+            document.getElementById('statsSection').classList.remove('hidden');
+            document.getElementById('chartsSection').classList.remove('hidden');
+            document.getElementById('insightsSection').classList.remove('hidden');
+            document.getElementById('predictionsSection').classList.remove('hidden');
+            document.getElementById('manualInput').classList.remove('hidden');
+
+            updateStats();
+            createCharts();
+            generateInsights();
+            generatePredictions();
+        }
+
+        // Update statistics
+        function updateStats() {
+            const expenses = transactions.filter(t => t.amount < 0);
+            const totalSpent = Math.abs(expenses.reduce((sum, t) => sum + t.amount, 0));
+            const avgDaily = totalSpent / (expenses.length || 1);
+            
+            const categoryTotals = {};
+            expenses.forEach(t => {
+                categoryTotals[t.category] = (categoryTotals[t.category] || 0) + Math.abs(t.amount);
+            });
+            const topCategory = Object.keys(categoryTotals).reduce((a, b) => 
+                categoryTotals[a] > categoryTotals[b] ? a : b, '');
+
+            document.getElementById('totalSpent').textContent = `₹${totalSpent.toFixed(0)}`;
+            document.getElementById('avgDaily').textContent = `₹${avgDaily.toFixed(0)}`;
+            document.getElementById('topCategory').textContent = topCategory;
+            document.getElementById('transactionCount').textContent = transactions.length;
+        }
+
+        // Create charts
+        function createCharts() {
+            createCategoryChart();
+            createTrendChart();
+        }
+
+        function createCategoryChart() {
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            
+            if (categoryChart) categoryChart.destroy();
+
+            const expenses = transactions.filter(t => t.amount < 0);
+            const categoryTotals = {};
+            expenses.forEach(t => {
+                categoryTotals[t.category] = (categoryTotals[t.category] || 0) + Math.abs(t.amount);
+            });
+
+            const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'];
+
+            categoryChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(categoryTotals),
+                    datasets: [{
+                        data: Object.values(categoryTotals),
+                        backgroundColor: colors,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        function createTrendChart() {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            
+            if (trendChart) trendChart.destroy();
+
+            const expenses = transactions.filter(t => t.amount < 0);
+            const dailyTotals = {};
+            
+            expenses.forEach(t => {
+                const date = t.date;
+                dailyTotals[date] = (dailyTotals[date] || 0) + Math.abs(t.amount);
+            });
+
+            const sortedDates = Object.keys(dailyTotals).sort();
+            const values = sortedDates.map(date => dailyTotals[date]);
+
+            trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: sortedDates,
+                    datasets: [{
+                        label: 'Daily Spending',
+                        data: values,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Generate AI insights
+        function generateInsights() {
+            const expenses = transactions.filter(t => t.amount < 0);
+            const totalSpent = Math.abs(expenses.reduce((sum, t) => sum + t.amount, 0));
+            
+            const categoryTotals = {};
+            expenses.forEach(t => {
+                categoryTotals[t.category] = (categoryTotals[t.category] || 0) + Math.abs(t.amount);
+            });
+
+            const insights = [];
+
+            // Top spending category insight
+            const topCategory = Object.keys(categoryTotals).reduce((a, b) => 
+                categoryTotals[a] > categoryTotals[b] ? a : b, '');
+            const topCategoryPercent = ((categoryTotals[topCategory] / totalSpent) * 100).toFixed(1);
+            insights.push(`Your highest spending is on ${topCategory} (${topCategoryPercent}% of total)`);
+
+            // Frequent small transactions
+            const smallTransactions = expenses.filter(t => Math.abs(t.amount) < 500).length;
+            if (smallTransactions > expenses.length * 0.3) {
+                insights.push(`You have many small transactions (${smallTransactions}). Consider budgeting for daily expenses.`);
+            }
+
+            // Large transactions
+            const largeTransactions = expenses.filter(t => Math.abs(t.amount) > 2000);
+            if (largeTransactions.length > 0) {
+                insights.push(`You had ${largeTransactions.length} large transactions. Plan ahead for major expenses.`);
+            }
+
+            // Weekend vs weekday spending
+            const weekendSpending = expenses.filter(t => {
+                const day = new Date(t.date).getDay();
+                return day === 0 || day === 6;
+            });
+            if (weekendSpending.length > 0) {
+                const weekendPercent = ((weekendSpending.length / expenses.length) * 100).toFixed(1);
+                insights.push(`${weekendPercent}% of your spending happens on weekends.`);
+            }
+
+            displayInsights(insights);
+        }
+
+        function displayInsights(insights) {
+            const container = document.getElementById('insightsList');
+            container.innerHTML = insights.map(insight => 
+                `<div class="insight-item">💡 ${insight}</div>`
+            ).join('');
+        }
+
+        // Generate predictions and recommendations
+        function generatePredictions() {
+            const expenses = transactions.filter(t => t.amount < 0);
+            const totalSpent = Math.abs(expenses.reduce((sum, t) => sum + t.amount, 0));
+            const avgDaily = totalSpent / Math.max(expenses.length, 1);
+            
+            const predictions = [];
+
+            // Monthly prediction
+            const monthlyPrediction = avgDaily * 30;
+            predictions.push(`📈 Predicted monthly spending: ₹${monthlyPrediction.toFixed(0)}`);
+
+            // Savings recommendation
+            const potentialSavings = totalSpent * 0.15; // 15% savings potential
+            predictions.push(`💰 Potential monthly savings: ₹${potentialSavings.toFixed(0)} (15% reduction)`);
+
+            // Category-specific recommendations
+            const categoryTotals = {};
+            expenses.forEach(t => {
+                categoryTotals[t.category] = (categoryTotals[t.category] || 0) + Math.abs(t.amount);
+            });
+
+            const topCategory = Object.keys(categoryTotals).reduce((a, b) => 
+                categoryTotals[a] > categoryTotals[b] ? a : b, '');
+            
+            if (topCategory === 'Food') {
+                predictions.push(`🍽️ Food is your top expense. Try meal planning to save 20-30%.`);
+            } else if (topCategory === 'Entertainment') {
+                predictions.push(`🎬 Consider subscription audits to reduce entertainment costs.`);
+            } else if (topCategory === 'Shopping') {
+                predictions.push(`🛍️ Implement a 24-hour wait rule for non-essential purchases.`);
+            }
+
+            // Emergency fund recommendation
+            const emergencyFund = monthlyPrediction * 6;
+            predictions.push(`🏦 Recommended emergency fund: ₹${emergencyFund.toFixed(0)} (6 months of expenses)`);
+
+            displayPredictions(predictions);
+        }
+
+        function displayPredictions(predictions) {
+            const container = document.getElementById('predictionsList');
+            container.innerHTML = predictions.map(prediction => 
+                `<div class="insight-item">${prediction}</div>`
+            ).join('');
+        }
+
+        // Set default date for manual input
+        document.getElementById('transactionDate').valueAsDate = new Date();
+    </script>
+</body>
+</html>
